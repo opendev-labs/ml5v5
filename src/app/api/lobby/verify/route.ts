@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 
+export const dynamic = 'force-dynamic';
+
 export async function POST(req: NextRequest) {
   try {
     const { lobbyId, winningTeam } = await req.json();
@@ -23,7 +25,7 @@ export async function POST(req: NextRequest) {
     const winnerAmount = lobby.prizePool / 5;
 
     // Database transaction to ensure all updates succeed
-    await prisma.$transaction(async (tx) => {
+    await prisma.$transaction(async (tx: any) => {
       // 1. Mark lobby as completed
       await tx.lobby.update({
         where: { id: lobbyId },
@@ -31,7 +33,7 @@ export async function POST(req: NextRequest) {
       });
 
       // 2. Pay out winners
-      const winners = lobby.participants.filter((p) => p.team === winningTeam);
+      const winners = lobby.participants.filter((p: any) => p.team === winningTeam);
       for (const winner of winners) {
         await tx.user.update({
           where: { id: winner.userId },
