@@ -1,0 +1,85 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ORGANIZER
+}
+
+enum LobbyStatus {
+  OPEN
+  FULL
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum Team {
+  RED
+  BLUE
+}
+
+enum TransactionType {
+  DEPOSIT
+  ENTRY_FEE
+  PAYOUT
+  COMMISSION
+  LICENSE_FEE
+}
+
+model User {
+  id            String         @id @default(cuid())
+  clerkId       String         @unique
+  username      String?
+  email         String         @unique
+  role          Role           @default(USER)
+  walletBalance Float          @default(0)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  lobbies       Lobby[]        @relation("Organizer")
+  participations Participant[]
+  transactions  Transaction[]
+}
+
+model Lobby {
+  id           String         @id @default(cuid())
+  organizerId  String
+  organizer    User           @relation("Organizer", fields: [organizerId], references: [id])
+  entryFee     Float
+  prizePool    Float
+  maxPlayers   Int            @default(10)
+  status       LobbyStatus    @default(OPEN)
+  winningTeam  Team?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  participants Participant[]
+  screenshotUrl String?
+}
+
+model Participant {
+  id        String   @id @default(cuid())
+  lobbyId   String
+  lobby     Lobby    @relation(fields: [lobbyId], references: [id])
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  team      Team
+  createdAt DateTime @default(now())
+
+  @@unique([lobbyId, userId])
+}
+
+model Transaction {
+  id           String          @id @default(cuid())
+  userId       String
+  user         User            @relation(fields: [userId], references: [id])
+  amount       Float
+  type         TransactionType
+  status       String          @default("PENDING")
+  razorpayId   String?
+  createdAt    DateTime        @default(now())
+}
